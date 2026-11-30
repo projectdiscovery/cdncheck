@@ -38,3 +38,25 @@ func TestRunWithThreadsReturnsEveryInput(t *testing.T) {
 		require.Equal(t, 1, got[input])
 	}
 }
+
+func TestNormalizeInput(t *testing.T) {
+	tests := map[string]string{
+		"1.1.1.1":                    "1.1.1.1",
+		"  1.1.1.1\t":                "1.1.1.1",
+		"1.1.1.1:443":                "1.1.1.1",
+		"2606:4700::1111":            "2606:4700::1111",
+		"[2606:4700::1111]":          "2606:4700::1111",
+		"[2606:4700::1111]:443":      "2606:4700::1111",
+		"example.com":                "example.com",
+		" example.com ":              "example.com",
+		"example.com:8080":           "example.com",
+		"https://example.com/a?b=c":  "example.com",
+		"http://user@example.com:80": "example.com",
+		"1.1.1.0/24":                 "1.1.1.0/24",
+		" 2606:4700::/120 ":          "2606:4700::/120",
+		"   ":                        "",
+	}
+	for in, want := range tests {
+		require.Equal(t, want, normalizeInput(in), "input %q", in)
+	}
+}

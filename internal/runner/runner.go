@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -92,6 +94,10 @@ func (r *Runner) process(output chan Output, wg *sync.WaitGroup) {
 	}
 
 	sendItem := func(input string) {
+		input = normalizeInput(input)
+		if input == "" {
+			return
+		}
 		if _, ipRange, _ := net.ParseCIDR(input); ipRange != nil {
 			cidrInputs, err := mapcidr.IPAddressesAsStream(input)
 			if err != nil {
@@ -270,6 +276,38 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 			output <- data
 		}
 	}
+}
+
+// normalizeInput trims whitespace and drops the scheme, path and port from an
+// input line, leaving the host or IP.
+func normalizeInput(input string) string {
+	input = strings.TrimSpace(input)
+	if input == "" {
+		return ""
+	}
+	if _, ipRange, _ := net.ParseCIDR(input); ipRange != nil {
+		return input
+	}
+	if strings.Contains(input, "://") {
+		if u, err := url.Parse(input); err == nil && u.Hostname() != "" {
+			return u.Hostname()
+		}
+		return input
+	}
+	if iputils.IsIP(input) {
+		return input
+	}
+	if host, port, err := net.SplitHostPort(input); err == nil && host != "" {
+		if _, err := strconv.ParseUint(port, 10, 16); err == nil {
+			return host
+		}
+	}
+	if strings.HasPrefix(input, "[") && strings.HasSuffix(input, "]") {
+		if inner := input[1 : len(input)-1]; iputils.IsIP(inner) {
+			return inner
+		}
+	}
+	return input
 }
 
 func matchIP(options *Options, data Output) bool {
