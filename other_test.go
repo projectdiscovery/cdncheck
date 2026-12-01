@@ -175,3 +175,15 @@ func TestCheckDNSResponseIPv4(t *testing.T) {
 	require.Equal(t, "waf", itemType, "could not get correct itemType")
 
 }
+
+func TestCheckSuffixTrailingDotAndInvalidEntries(t *testing.T) {
+	c := New()
+	matched, provider, _, err := c.CheckSuffix("x.cloudfront.net.")
+	if err != nil || !matched || provider != "amazon" {
+		t.Fatalf("trailing dot: matched=%v provider=%q err=%v", matched, provider, err)
+	}
+	matched, provider, _, err = c.CheckSuffix("localhost", "x.cloudfront.net")
+	if err != nil || !matched || provider != "amazon" {
+		t.Fatalf("invalid entry first: matched=%v provider=%q err=%v", matched, provider, err)
+	}
+}

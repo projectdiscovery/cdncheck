@@ -3,7 +3,6 @@ package cdncheck
 import (
 	"strings"
 
-	"github.com/pkg/errors"
 	"github.com/weppos/publicsuffix-go/publicsuffix"
 )
 
@@ -52,10 +51,11 @@ func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, item
 		}
 	})
 	for _, fqdn := range fqdns {
-		if _, err := publicsuffix.Parse(fqdn); err != nil {
-			return false, "", "", errors.Wrap(err, "could not parse fqdn")
-		}
 		trimmed := strings.ToLower(strings.TrimSuffix(fqdn, "."))
+		// An entry that is not a valid name must not hide the remaining ones.
+		if _, err := publicsuffix.Parse(trimmed); err != nil {
+			continue
+		}
 		parts := strings.Split(trimmed, ".")
 		for i := 0; i < len(parts); i++ {
 			candidate := strings.Join(parts[i:], ".")
