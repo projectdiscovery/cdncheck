@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"strings"
 	"sync"
 	"testing"
 
@@ -36,6 +37,42 @@ func TestRunWithThreadsReturnsEveryInput(t *testing.T) {
 	require.Len(t, got, len(inputs))
 	for _, input := range inputs {
 		require.Equal(t, 1, got[input])
+	}
+}
+
+func TestRunKeepsInputAsGiven(t *testing.T) {
+	inputs := map[string]string{
+		"192.0.2.1:443":           "192.0.2.1",
+		"[2001:db8::1]:443":       "2001:db8::1",
+		"https://192.0.2.2/a?b=c": "192.0.2.2",
+		"http://192.0.2.3:8080/":  "192.0.2.3",
+		"192.0.2.4":               "192.0.2.4",
+		"  192.0.2.5:80 ":         "192.0.2.5",
+	}
+	list := make([]string, 0, len(inputs))
+	for in := range inputs {
+		list = append(list, in)
+	}
+
+	var mu sync.Mutex
+	got := map[string]string{}
+	runner := NewRunner(&Options{
+		Inputs:  append(list, "   "),
+		Threads: 2,
+		Exclude: true,
+		OnResult: func(result Output) {
+			mu.Lock()
+			got[result.Input] = result.IP
+			mu.Unlock()
+		},
+	})
+
+	require.NoError(t, runner.Run())
+	require.Len(t, got, len(inputs))
+	for in, ip := range inputs {
+		gotIP, ok := got[strings.TrimSpace(in)]
+		require.True(t, ok, "input %q", in)
+		require.Equal(t, ip, gotIP, "input %q", in)
 	}
 }
 

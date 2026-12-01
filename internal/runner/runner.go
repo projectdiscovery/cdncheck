@@ -94,7 +94,7 @@ func (r *Runner) process(output chan Output, wg *sync.WaitGroup) {
 	}
 
 	sendItem := func(input string) {
-		input = normalizeInput(input)
+		input = strings.TrimSpace(input)
 		if input == "" {
 			return
 		}
@@ -218,13 +218,15 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 	var provider, itemType string
 	var err error
 
+	// lookups use the bare host, while the output keeps the input as given
+	host := normalizeInput(item)
 	var targetIp string
-	if iputils.IsIP(item) {
-		matched, provider, itemType, err = r.cdnclient.Check(net.ParseIP(item))
-		targetIp = item
+	if iputils.IsIP(host) {
+		matched, provider, itemType, err = r.cdnclient.Check(net.ParseIP(host))
+		targetIp = host
 	} else {
-		matched, provider, itemType, err = r.cdnclient.CheckDomainWithFallback(item)
-		dnsData, err := r.cdnclient.GetDnsData(item)
+		matched, provider, itemType, err = r.cdnclient.CheckDomainWithFallback(host)
+		dnsData, err := r.cdnclient.GetDnsData(host)
 
 		if err == nil {
 			if len(dnsData.AAAA) > 0 {
