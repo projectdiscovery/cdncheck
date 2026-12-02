@@ -3,9 +3,6 @@ package cdncheck
 import (
 	"sort"
 	"strings"
-
-	"github.com/pkg/errors"
-	"github.com/weppos/publicsuffix-go/publicsuffix"
 )
 
 var suffixToSource map[string]string
@@ -62,11 +59,12 @@ func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, item
 		}
 	})
 	for _, fqdn := range fqdns {
-		if _, err := publicsuffix.Parse(fqdn); err != nil {
-			return false, "", "", errors.Wrap(err, "could not parse fqdn")
-		}
 		trimmed := strings.ToLower(strings.TrimSuffix(fqdn, "."))
+		// An entry that is not a valid name must not hide the remaining ones.
 		parts := strings.Split(trimmed, ".")
+		if !validLabels(parts) {
+			continue
+		}
 		for i := 0; i < len(parts); i++ {
 			candidate := strings.Join(parts[i:], ".")
 			if discovered, ok := suffixToSource[candidate]; ok {
@@ -75,6 +73,18 @@ func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, item
 		}
 	}
 	return false, "", "", nil
+}
+
+// validLabels reports whether every label is non-empty. Unlike
+// publicsuffix.Parse it accepts names that are themselves public suffixes,
+// such as cloudfront.net, which are valid suffixes to match.
+func validLabels(parts []string) bool {
+	for _, label := range parts {
+		if label == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // CheckWappalyzer checks if the wappalyzer detection are a part of CDN

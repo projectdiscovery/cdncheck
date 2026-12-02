@@ -197,3 +197,35 @@ func TestCheckSuffixOverlappingProviders(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckSuffixTrailingDotAndInvalidEntries(t *testing.T) {
+	c := New()
+	matched, provider, _, err := c.CheckSuffix("x.cloudfront.net.")
+	if err != nil || !matched || provider != "amazon" {
+		t.Fatalf("trailing dot: matched=%v provider=%q err=%v", matched, provider, err)
+	}
+	matched, provider, _, err = c.CheckSuffix("localhost", "x.cloudfront.net")
+	if err != nil || !matched || provider != "amazon" {
+		t.Fatalf("invalid entry first: matched=%v provider=%q err=%v", matched, provider, err)
+	}
+}
+
+func TestCheckSuffixLabels(t *testing.T) {
+	c := New()
+	// a name with an empty label is not a valid entry and must not match
+	matched, _, _, err := c.CheckSuffix("bad..cloudfront.net.")
+	require.Nil(t, err)
+	require.False(t, matched)
+	// ...nor hide a valid entry that follows it
+	matched, provider, _, err := c.CheckSuffix("bad..cloudfront.net.", "x.cloudfront.net")
+	require.Nil(t, err)
+	require.True(t, matched)
+	require.Equal(t, "amazon", provider)
+	// a name that is itself a listed suffix still matches, with or without a trailing dot
+	for _, name := range []string{"cloudfront.net", "cloudfront.net."} {
+		matched, provider, _, err = c.CheckSuffix(name)
+		require.Nil(t, err)
+		require.True(t, matched, name)
+		require.Equal(t, "amazon", provider)
+	}
+}
