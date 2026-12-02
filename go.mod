@@ -9,13 +9,12 @@ require (
 	github.com/logrusorgru/aurora v2.0.3+incompatible
 	github.com/miekg/dns v1.1.73
 	github.com/pkg/errors v0.9.1
-	github.com/projectdiscovery/goflags v0.2.2
+	github.com/projectdiscovery/goflags v0.2.3
 	github.com/projectdiscovery/gologger v1.1.77
 	github.com/projectdiscovery/mapcidr v1.1.97
-	github.com/projectdiscovery/retryabledns v1.0.120
-	github.com/projectdiscovery/utils v0.11.16
+	github.com/projectdiscovery/retryabledns v1.0.121
+	github.com/projectdiscovery/utils v0.11.17
 	github.com/stretchr/testify v1.12.1
-	github.com/weppos/publicsuffix-go v0.50.4-0.20260918082853-3c3d7dc4a0cb
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -82,6 +81,5 @@ require (
 	golang.org/x/sync v0.24.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/term v0.47.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20180628173108-788fd7840127 // indirect
 )
