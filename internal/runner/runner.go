@@ -317,35 +317,17 @@ func matchIP(options *Options, data Output) bool {
 		return true
 	}
 	if len(options.MatchCdn) > 0 && data.itemType == "cdn" {
-		matched := false
-		for _, filter := range options.MatchCdn {
-			if filter == data.CdnName {
-				matched = true
-			}
-		}
-		if matched {
+		if providerListed(options.MatchCdn, data.CdnName) {
 			return true
 		}
 	}
 	if len(options.MatchCloud) > 0 && data.itemType == "cloud" {
-		matched := false
-		for _, filter := range options.MatchCloud {
-			if filter == data.CloudName {
-				matched = true
-			}
-		}
-		if matched {
+		if providerListed(options.MatchCloud, data.CloudName) {
 			return true
 		}
 	}
 	if len(options.MatchWaf) > 0 && data.itemType == "waf" {
-		matched := false
-		for _, filter := range options.MatchWaf {
-			if filter == data.WafName {
-				matched = true
-			}
-		}
-		if matched {
+		if providerListed(options.MatchWaf, data.WafName) {
 			return true
 		}
 	}
@@ -357,24 +339,31 @@ func filterIP(options *Options, data Output) bool {
 		return false
 	}
 	if len(options.FilterCdn) > 0 && data.itemType == "cdn" {
-		for _, filter := range options.FilterCdn {
-			if filter == data.CdnName {
-				return true
-			}
+		if providerListed(options.FilterCdn, data.CdnName) {
+			return true
 		}
 	}
 	if len(options.FilterCloud) > 0 && data.itemType == "cloud" {
-		for _, filter := range options.FilterCloud {
-			if filter == data.CloudName {
-				return true
-			}
+		if providerListed(options.FilterCloud, data.CloudName) {
+			return true
 		}
 	}
 	if len(options.FilterWaf) > 0 && data.itemType == "waf" {
-		for _, filter := range options.FilterWaf {
-			if filter == data.WafName {
-				return true
-			}
+		if providerListed(options.FilterWaf, data.WafName) {
+			return true
+		}
+	}
+	return false
+}
+
+// providerListed reports whether name is one of the providers given on the
+// command line. Provider names are compared without regard to case or
+// surrounding spaces, so -mwaf Cloudflare matches the cloudflare provider.
+func providerListed(providers []string, name string) bool {
+	name = strings.TrimSpace(name)
+	for _, provider := range providers {
+		if strings.EqualFold(strings.TrimSpace(provider), name) {
+			return true
 		}
 	}
 	return false

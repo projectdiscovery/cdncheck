@@ -40,6 +40,22 @@ func TestRunWithThreadsReturnsEveryInput(t *testing.T) {
 	}
 }
 
+func TestProviderFiltersIgnoreCase(t *testing.T) {
+	waf := Output{itemType: "waf", WafName: "cloudflare"}
+	cdn := Output{itemType: "cdn", CdnName: "fastly"}
+	cloud := Output{itemType: "cloud", CloudName: "aws"}
+
+	require.True(t, matchIP(&Options{MatchWaf: []string{"Cloudflare"}}, waf))
+	require.True(t, matchIP(&Options{MatchCdn: []string{"FASTLY"}}, cdn))
+	require.True(t, matchIP(&Options{MatchCloud: []string{" AWS "}}, cloud))
+	require.False(t, matchIP(&Options{MatchWaf: []string{"incapsula"}}, waf))
+
+	require.True(t, filterIP(&Options{FilterWaf: []string{"Cloudflare"}}, waf))
+	require.True(t, filterIP(&Options{FilterCdn: []string{"FASTLY"}}, cdn))
+	require.True(t, filterIP(&Options{FilterCloud: []string{"Aws"}}, cloud))
+	require.False(t, filterIP(&Options{FilterWaf: []string{"incapsula"}}, waf))
+}
+
 func TestRunKeepsInputAsGiven(t *testing.T) {
 	inputs := map[string]string{
 		"192.0.2.1:443":           "192.0.2.1",
