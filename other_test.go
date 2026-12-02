@@ -176,6 +176,28 @@ func TestCheckDNSResponseIPv4(t *testing.T) {
 
 }
 
+// A suffix listed under more than one provider must resolve to the same
+// provider on every run, not whichever one map iteration reaches first.
+func TestCheckSuffixOverlappingProviders(t *testing.T) {
+	testCases := []struct {
+		fqdn     string
+		provider string
+	}{
+		{"e1.edgesuite.net", "akamai"},
+		{"www.360wzws.com", "legendsec"},
+		{"www.qaxwzws.com", "legendsec"},
+	}
+	for _, tc := range testCases {
+		for i := 0; i < 100; i++ {
+			// a fresh client rebuilds the suffix table from the generated data
+			valid, provider, _, err := New().CheckSuffix(tc.fqdn)
+			require.Nil(t, err)
+			require.True(t, valid)
+			require.Equal(t, tc.provider, provider, "run %d for %s", i, tc.fqdn)
+		}
+	}
+}
+
 func TestCheckSuffixTrailingDotAndInvalidEntries(t *testing.T) {
 	c := New()
 	matched, provider, _, err := c.CheckSuffix("x.cloudfront.net.")

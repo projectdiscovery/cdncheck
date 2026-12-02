@@ -1,6 +1,7 @@
 package cdncheck
 
 import (
+	"sort"
 	"strings"
 )
 
@@ -42,9 +43,18 @@ var cdnWappalyzerTechnologies = map[string]string{
 func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, itemType string, err error) {
 	c.Do(func() {
 		suffixToSource = make(map[string]string)
-		for source, suffixes := range generatedData.Common {
-			for _, suffix := range suffixes {
-				suffixToSource[suffix] = source
+		// a suffix can be listed under several providers; visit them in a
+		// fixed order so the same one wins on every run
+		sources := make([]string, 0, len(generatedData.Common))
+		for source := range generatedData.Common {
+			sources = append(sources, source)
+		}
+		sort.Strings(sources)
+		for _, source := range sources {
+			for _, suffix := range generatedData.Common[source] {
+				if _, ok := suffixToSource[suffix]; !ok {
+					suffixToSource[suffix] = source
+				}
 			}
 		}
 	})
