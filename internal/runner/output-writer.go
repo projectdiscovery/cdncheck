@@ -3,8 +3,25 @@ package runner
 import (
 	"encoding/json"
 	"io"
+	"regexp"
 	"sync"
 )
+
+// colorCodes matches the SGR escape sequences aurora adds for colored output.
+var colorCodes = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+// plainWriter drops color codes from everything written to the wrapped
+// writer, so an output file holds plain text even when stdout is colored.
+type plainWriter struct {
+	io.WriteCloser
+}
+
+func (w plainWriter) Write(data []byte) (int, error) {
+	if _, err := w.WriteCloser.Write(colorCodes.ReplaceAll(data, nil)); err != nil {
+		return 0, err
+	}
+	return len(data), nil
+}
 
 type OutputWriter struct {
 	writers []io.Writer

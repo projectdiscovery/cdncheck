@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -112,4 +114,26 @@ func TestNormalizeInput(t *testing.T) {
 	for in, want := range tests {
 		require.Equal(t, want, normalizeInput(in), "input %q", in)
 	}
+}
+
+func TestOutputFileHasNoColorCodes(t *testing.T) {
+	// Run closes every writer it was given, os.Stdout included
+	devNull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	require.NoError(t, err)
+	stdout := os.Stdout
+	os.Stdout = devNull
+	t.Cleanup(func() { os.Stdout = stdout })
+
+	output := filepath.Join(t.TempDir(), "out.txt")
+	runner := NewRunner(&Options{
+		Inputs:   []string{"173.245.48.1"},
+		Threads:  1,
+		Response: true,
+		Output:   output,
+	})
+
+	require.NoError(t, runner.Run())
+	data, err := os.ReadFile(output)
+	require.NoError(t, err)
+	require.Equal(t, "173.245.48.1 [waf] [cloudflare]\n", string(data))
 }
