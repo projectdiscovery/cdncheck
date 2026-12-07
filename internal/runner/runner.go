@@ -202,7 +202,7 @@ func (r *Runner) configureOutput() error {
 		if err != nil {
 			return err
 		}
-		outputWriter.AddWriters(outputFile)
+		outputWriter.AddWriters(plainWriter{outputFile})
 	}
 	r.writer = outputWriter
 	return nil
