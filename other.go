@@ -3,9 +3,30 @@ package cdncheck
 import (
 	"sort"
 	"strings"
+	"sync"
 )
 
-var suffixToSource map[string]string
+// suffixToSource maps each known CNAME suffix to its provider. It is built
+// once per process and shared by every client, so it is never written after
+// the first lookup.
+var suffixToSource = sync.OnceValue(func() map[string]string {
+	suffixes := make(map[string]string)
+	// a suffix can be listed under several providers; visit them in a
+	// fixed order so the same one wins on every run
+	sources := make([]string, 0, len(generatedData.Common))
+	for source := range generatedData.Common {
+		sources = append(sources, source)
+	}
+	sort.Strings(sources)
+	for _, source := range sources {
+		for _, suffix := range generatedData.Common[source] {
+			if _, ok := suffixes[suffix]; !ok {
+				suffixes[suffix] = source
+			}
+		}
+	}
+	return suffixes
+})
 
 // cdnWappalyzerTechnologies contains a map of wappalyzer technologies to cdns
 var cdnWappalyzerTechnologies = map[string]string{
@@ -41,23 +62,7 @@ var cdnWappalyzerTechnologies = map[string]string{
 
 // CheckFQDN checks if fqdns are known cloud ones
 func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, itemType string, err error) {
-	c.Do(func() {
-		suffixToSource = make(map[string]string)
-		// a suffix can be listed under several providers; visit them in a
-		// fixed order so the same one wins on every run
-		sources := make([]string, 0, len(generatedData.Common))
-		for source := range generatedData.Common {
-			sources = append(sources, source)
-		}
-		sort.Strings(sources)
-		for _, source := range sources {
-			for _, suffix := range generatedData.Common[source] {
-				if _, ok := suffixToSource[suffix]; !ok {
-					suffixToSource[suffix] = source
-				}
-			}
-		}
-	})
+	suffixes := suffixToSource()
 	for _, fqdn := range fqdns {
 		trimmed := strings.ToLower(strings.TrimSuffix(fqdn, "."))
 		// An entry that is not a valid name must not hide the remaining ones.
@@ -67,7 +72,7 @@ func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, item
 		}
 		for i := 0; i < len(parts); i++ {
 			candidate := strings.Join(parts[i:], ".")
-			if discovered, ok := suffixToSource[candidate]; ok {
+			if discovered, ok := suffixes[candidate]; ok {
 				return true, discovered, "waf", nil
 			}
 		}
