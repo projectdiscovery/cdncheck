@@ -3,7 +3,6 @@ package cdncheck
 import (
 	"net"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/projectdiscovery/retryabledns"
@@ -53,7 +52,6 @@ func init() {
 // Client checks for CDN based IPs which should be excluded
 // during scans since they belong to third party firewalls.
 type Client struct {
-	sync.Once
 	cdn          *providerScraper
 	waf          *providerScraper
 	cloud        *providerScraper
