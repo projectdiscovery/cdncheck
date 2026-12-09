@@ -34,30 +34,34 @@ var cdnWappalyzerTechnologies = map[string]string{
 	"incapsula":  "incapsula",
 	"cloudflare": "cloudflare",
 	"cloudfront": "amazon",
-	"akamai":     "akamai",
-	"fastly":     "fastly",
-	"sucuri":     "sucuri",
-	"reblaze":    "reblaze",
-	"stackpath":  "stackpath",
-	"bunny":      "bunny",
-	"bunnycdn":   "bunny",
-	"cdn77":      "cdn77",
-	"keycdn":     "keycdn",
-	"vercel":     "vercel",
-	"netlify":    "netlify",
-	"azure cdn":  "azure",
-	"cachefly":   "cachefly",
-	"edgecast":   "edgecast",
-	"limelight":  "limelight",
-	"ddos-guard": "ddos-guard",
-	"arvancloud": "arvancloud",
-	"qrator":     "qrator",
-	"section.io": "section.io",
-	"f5 big-ip":                   "f5",
-	"f5 big-ip access policy manager": "f5",
-	"f5 big-ip local traffic manager": "f5",
+	// the names wappalyzer reports
+	"amazon cloudfront":                      "amazon",
+	"f5 bigip":                               "f5",
+	"f5 distributed cloud services":          "f5",
+	"akamai":                                 "akamai",
+	"fastly":                                 "fastly",
+	"sucuri":                                 "sucuri",
+	"reblaze":                                "reblaze",
+	"stackpath":                              "stackpath",
+	"bunny":                                  "bunny",
+	"bunnycdn":                               "bunny",
+	"cdn77":                                  "cdn77",
+	"keycdn":                                 "keycdn",
+	"vercel":                                 "vercel",
+	"netlify":                                "netlify",
+	"azure cdn":                              "azure",
+	"cachefly":                               "cachefly",
+	"edgecast":                               "edgecast",
+	"limelight":                              "limelight",
+	"ddos-guard":                             "ddos-guard",
+	"arvancloud":                             "arvancloud",
+	"qrator":                                 "qrator",
+	"section.io":                             "section.io",
+	"f5 big-ip":                              "f5",
+	"f5 big-ip access policy manager":        "f5",
+	"f5 big-ip local traffic manager":        "f5",
 	"f5 big-ip application security manager": "f5",
-	"f5 distributed cloud":        "f5",
+	"f5 distributed cloud":                   "f5",
 }
 
 // CheckFQDN checks if fqdns are known cloud ones
@@ -94,11 +98,16 @@ func validLabels(parts []string) bool {
 
 // CheckWappalyzer checks if the wappalyzer detection are a part of CDN
 func (c *Client) CheckWappalyzer(data map[string]struct{}) (isCDN bool, provider string, err error) {
+	// several detected technologies can be CDNs; visit them in a fixed
+	// order so the same provider is reported on every run
+	technologies := make([]string, 0, len(data))
 	for technology := range data {
-		if strings.Contains(technology, ":") {
-			if parts := strings.SplitN(technology, ":", 2); len(parts) == 2 {
-				technology = parts[0]
-			}
+		technologies = append(technologies, technology)
+	}
+	sort.Strings(technologies)
+	for _, technology := range technologies {
+		if name, _, found := strings.Cut(technology, ":"); found {
+			technology = name
 		}
 		technology = strings.ToLower(technology)
 		if discovered, ok := cdnWappalyzerTechnologies[technology]; ok {
