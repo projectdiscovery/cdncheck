@@ -133,8 +133,9 @@ func (r *Runner) process(output chan Output, wg *sync.WaitGroup) {
 
 func (r *Runner) waitForData(output chan Output, wg *sync.WaitGroup) {
 	defer wg.Done()
-	var cdnCount, wafCount, cloudCount int
+	var cdnCount, wafCount, cloudCount, total int
 	for receivedData := range output {
+		total++
 		if receivedData.Cdn {
 			cdnCount++
 		} else if receivedData.Waf {
@@ -158,6 +159,16 @@ func (r *Runner) waitForData(output chan Output, wg *sync.WaitGroup) {
 
 	// show summary to user
 	sw := *r.aurora
+	if r.options.Exclude {
+		// excluded runs print the hosts that matched nothing, so the
+		// provider counts are always zero
+		if total < 1 {
+			gologger.Info().Msgf("No results found.")
+		} else {
+			gologger.Info().Msgf("Found result: %d (not CDN, WAF or cloud)", total)
+		}
+		return
+	}
 	if (cdnCount + wafCount + cloudCount) < 1 {
 		gologger.Info().Msgf("No results found.")
 		return
@@ -196,7 +207,8 @@ func (r *Runner) configureOutput() error {
 		r.writer = outputWriter
 		return nil
 	}
-	outputWriter.AddWriters(os.Stdout)
+	// the writer closes its outputs when the run ends, stdout must stay open
+	outputWriter.AddWriters(struct{ io.Writer }{os.Stdout})
 	if r.options.Output != "" {
 		outputFile, err := os.Create(r.options.Output)
 		if err != nil {
@@ -225,16 +237,7 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 		matched, provider, itemType, err = r.cdnclient.Check(net.ParseIP(host))
 		targetIp = host
 	} else {
-		matched, provider, itemType, err = r.cdnclient.CheckDomainWithFallback(host)
-		dnsData, err := r.cdnclient.GetDnsData(host)
-
-		if err == nil {
-			if len(dnsData.AAAA) > 0 {
-				targetIp = dnsData.AAAA[0]
-			} else if len(dnsData.A) > 0 {
-				targetIp = dnsData.A[0]
-			}
-		}
+		matched, provider, itemType, targetIp, err = r.checkDomain(host)
 	}
 	if err != nil && r.options.Verbose {
 		gologger.Error().Msgf("Could not check domain cdn %s: %s", item, err)
@@ -278,6 +281,22 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 			output <- data
 		}
 	}
+}
+
+// checkDomain resolves host once, checks the answer and returns the address
+// shown in the output. The lookup error is returned so it can be reported.
+func (r *Runner) checkDomain(host string) (matched bool, provider, itemType, targetIp string, err error) {
+	dnsData, err := r.cdnclient.GetDnsData(host)
+	if err != nil {
+		return false, "", "", "", err
+	}
+	if len(dnsData.AAAA) > 0 {
+		targetIp = dnsData.AAAA[0]
+	} else if len(dnsData.A) > 0 {
+		targetIp = dnsData.A[0]
+	}
+	matched, provider, itemType, err = r.cdnclient.CheckDomainWithDNSData(host, dnsData)
+	return matched, provider, itemType, targetIp, err
 }
 
 // normalizeInput trims whitespace and drops the scheme, path and port from an

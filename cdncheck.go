@@ -125,6 +125,12 @@ func (c *Client) CheckDomainWithFallback(domain string) (matched bool, value str
 	if err != nil {
 		return false, "", "", err
 	}
+	return c.CheckDomainWithDNSData(domain, dnsData)
+}
+
+// CheckDomainWithDNSData is CheckDomainWithFallback for a caller that already
+// resolved domain, so the A and AAAA lookup is not repeated.
+func (c *Client) CheckDomainWithDNSData(domain string, dnsData *retryabledns.DNSData) (matched bool, value string, itemType string, err error) {
 	matched, value, itemType, err = c.CheckDNSResponse(dnsData)
 	if err != nil {
 		return false, "", "", err
@@ -142,6 +148,9 @@ func (c *Client) CheckDomainWithFallback(domain string) (matched bool, value str
 
 // CheckDNSResponse is same as CheckDomainWithFallback but takes DNS response as input
 func (c *Client) CheckDNSResponse(dnsResponse *retryabledns.DNSData) (matched bool, value string, itemType string, err error) {
+	if dnsResponse == nil {
+		return false, "", "", nil
+	}
 	if dnsResponse.AAAA != nil {
 		for _, ip := range dnsResponse.AAAA {
 			ipAddr := net.ParseIP(ip)
