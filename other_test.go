@@ -229,3 +229,32 @@ func TestCheckSuffixLabels(t *testing.T) {
 		require.Equal(t, "amazon", provider)
 	}
 }
+
+// wappalyzer reports Amazon CloudFront, F5 BigIP and F5 Distributed Cloud
+// Services under these names, not the shorter keys the table started with.
+func TestCheckWappalyzerReportedNames(t *testing.T) {
+	client := New()
+	for name, want := range map[string]string{
+		"Amazon CloudFront":             "amazon",
+		"Amazon CloudFront:1.0":         "amazon",
+		"F5 BigIP":                      "f5",
+		"F5 Distributed Cloud Services": "f5",
+	} {
+		valid, provider, err := client.CheckWappalyzer(map[string]struct{}{name: {}})
+		require.Nil(t, err)
+		require.True(t, valid, name)
+		require.Equal(t, want, provider, name)
+	}
+}
+
+// With several CDNs detected the same provider is reported every time.
+func TestCheckWappalyzerStableProvider(t *testing.T) {
+	client := New()
+	data := map[string]struct{}{"Fastly": {}, "Cloudflare": {}, "Akamai": {}, "Sucuri": {}}
+	for i := 0; i < 100; i++ {
+		valid, provider, err := client.CheckWappalyzer(data)
+		require.Nil(t, err)
+		require.True(t, valid)
+		require.Equal(t, "akamai", provider)
+	}
+}
