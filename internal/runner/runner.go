@@ -264,7 +264,20 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 	case "waf":
 		data.Waf = matched
 		data.WafName = provider
+	default:
+		// no match - set to "none" for verbose output
+		if !matched {
+			data.itemType = "none"
+			data.None = true
+		}
 	}
+
+	// In verbose mode, output all results including non-matches
+	if r.options.Verbose {
+		output <- data
+		return
+	}
+
 	if skipped := filterIP(r.options, data); skipped {
 		return
 	}

@@ -26,6 +26,7 @@ type Output struct {
 	CloudName string    `json:"cloud_name,omitempty"`
 	Waf       bool      `json:"waf,omitempty"`
 	WafName   string    `json:"waf_name,omitempty"`
+	None      bool      `json:"none,omitempty"`
 	itemType  string
 }
 
@@ -43,6 +44,9 @@ func (o *Output) String() string {
 	case "waf":
 		commonName = fmt.Sprintf(commonName, o.WafName)
 		itemType = sw.Yellow(itemType).String()
+	case "none":
+		commonName = fmt.Sprintf(commonName, "none")
+		itemType = sw.Gray(12, itemType).String()
 	}
 	commonName = sw.BrightYellow(commonName).String()
 	return fmt.Sprintf("%s %s %s", o.Input, itemType, commonName)
