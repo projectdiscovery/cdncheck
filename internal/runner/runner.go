@@ -265,15 +265,15 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 		data.Waf = matched
 		data.WafName = provider
 	default:
-		// no match - set to "none" for verbose output
+		// no match - set to "none" for show-all output
 		if !matched {
 			data.itemType = "none"
 			data.None = true
 		}
 	}
 
-	// In verbose mode, output all results including non-matches
-	if r.options.Verbose {
+	// In show-all mode, output all results including non-matches
+	if r.options.ShowAll {
 		output <- data
 		return
 	}

@@ -67,6 +67,7 @@ type Options struct {
 	Waf                bool
 	Exclude            bool
 	Verbose            bool
+	ShowAll            bool
 	NoColor            bool
 	Silent             bool
 	Debug              bool
@@ -142,6 +143,7 @@ func readFlags() (*Options, error) {
 		flagSet.BoolVarP(&opts.Response, "resp", "", false, "display technology name in cli output"),
 		flagSet.StringVarP(&opts.Output, "output", "o", "", "write output in plain format to file"),
 		flagSet.BoolVarP(&opts.Verbose, "verbose", "v", false, "display verbose output"),
+		flagSet.BoolVarP(&opts.ShowAll, "show-all", "sa", false, "display all results including non-matches"),
 		flagSet.BoolVarP(&opts.Json, "jsonl", "j", false, "write output in json(line) format"),
 		flagSet.BoolVarP(&opts.NoColor, "no-color", "nc", false, "disable colors in cli output"),
 		flagSet.BoolVarP(&opts.Version, "version", "", false, "display version of the project"),
