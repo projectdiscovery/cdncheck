@@ -148,11 +148,10 @@ go run ./cmd/generate-index -input cmd/generate-index/provider.yaml -output sour
 **CNAME** and **Wappalyzer** based additions can be done in [other.go](other.go) file. Just simply add the values to the variables and you're good to go.
 
 ```go
-// cdnCnameDomains contains a map of CNAME to domains to cdns
+// cdnCnameDomains maps CNAME suffixes that belong to CDNs to their provider
 var cdnCnameDomains = map[string]string{
-	"cloudfront.net":         "amazon",
-	"amazonaws.com":          "amazon",
-    ...
+	"cloudfront.net": "cloudfront",
+	...
 }
 
 // cdnWappalyzerTechnologies contains a map of wappalyzer technologies to cdns

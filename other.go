@@ -28,6 +28,13 @@ var suffixToSource = sync.OnceValue(func() map[string]string {
 	return suffixes
 })
 
+// cdnCnameDomains maps CNAME suffixes that belong to CDNs to the provider
+// name reported for them. It is checked before the common suffix table so
+// CDN CNAMEs are not reported as WAF matches.
+var cdnCnameDomains = map[string]string{
+	"cloudfront.net": "cloudfront",
+}
+
 // cdnWappalyzerTechnologies contains a map of wappalyzer technologies to cdns
 var cdnWappalyzerTechnologies = map[string]string{
 	"imperva":    "imperva",
@@ -64,7 +71,7 @@ var cdnWappalyzerTechnologies = map[string]string{
 	"f5 distributed cloud":                   "f5",
 }
 
-// CheckFQDN checks if fqdns are known cloud ones
+// CheckSuffix checks if any fqdn ends with a known CDN or WAF suffix.
 func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, itemType string, err error) {
 	suffixes := suffixToSource()
 	for _, fqdn := range fqdns {
@@ -76,6 +83,9 @@ func (c *Client) CheckSuffix(fqdns ...string) (isCDN bool, provider string, item
 		}
 		for i := 0; i < len(parts); i++ {
 			candidate := strings.Join(parts[i:], ".")
+			if discovered, ok := cdnCnameDomains[candidate]; ok {
+				return true, discovered, "cdn", nil
+			}
 			if discovered, ok := suffixes[candidate]; ok {
 				return true, discovered, "waf", nil
 			}

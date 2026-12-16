@@ -187,7 +187,6 @@ func (c *Client) CheckDNSResponse(dnsResponse *retryabledns.DNSData) (matched bo
 			return false, "", itemType, err
 		}
 		if matched {
-			// for now checkSuffix only checks for wafs
 			return matched, discovered, itemType, nil
 		}
 	}
