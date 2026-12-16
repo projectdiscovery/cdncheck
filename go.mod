@@ -9,11 +9,11 @@ require (
 	github.com/logrusorgru/aurora v2.0.3+incompatible
 	github.com/miekg/dns v1.1.73
 	github.com/pkg/errors v0.9.1
-	github.com/projectdiscovery/goflags v0.2.4
-	github.com/projectdiscovery/gologger v1.1.78
+	github.com/projectdiscovery/goflags v0.2.5
+	github.com/projectdiscovery/gologger v1.1.79
 	github.com/projectdiscovery/mapcidr v1.1.97
-	github.com/projectdiscovery/retryabledns v1.0.122
-	github.com/projectdiscovery/utils v0.12.0
+	github.com/projectdiscovery/retryabledns v1.1.0
+	github.com/projectdiscovery/utils v0.12.1
 	github.com/stretchr/testify v1.12.1
 	gopkg.in/yaml.v3 v3.0.1
 )
