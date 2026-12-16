@@ -2,6 +2,7 @@ package cdncheck
 
 import (
 	"net"
+	"sort"
 	"strings"
 	"time"
 
@@ -203,5 +204,6 @@ func mapKeys(m map[string][]string) string {
 	for k := range m {
 		keys = append(keys, k)
 	}
+	sort.Strings(keys)
 	return strings.Join(keys, ", ")
 }
