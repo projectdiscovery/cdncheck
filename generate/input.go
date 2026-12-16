@@ -136,7 +136,7 @@ func (c *Category) fetchInputItem(options *Options, data map[string][]string) er
 			if options.PDCPApiKey != "" {
 				cidrs, err = getASNMapASN(options.HTTPClient, options.PDCPApiKey, item)
 			} else if options.IPInfoToken != "" {
-				cidrs, err = getIpInfoASN(http.DefaultClient, options.IPInfoToken, item)
+				cidrs, err = getIpInfoASN(options.HTTPClient, options.IPInfoToken, item)
 			}
 			if err != nil {
 				log.Printf("[err] asn %s (%s): %s\n", provider, item, err)
@@ -151,13 +151,19 @@ func (c *Category) fetchInputItem(options *Options, data map[string][]string) er
 
 var errNoCidrFound = errors.New("no cidrs found for url")
 
+// asnNumber returns the bare ASN number of a provider file entry. The entry may
+// be written as "AS13335", "as13335" or "13335", and both ASN sources have to
+// accept the same forms.
+func asnNumber(asn string) string {
+	return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(asn)), "as")
+}
 
 // getASNMapASN returns cidrs for an ASN using ProjectDiscovery's asnmap service
 func getASNMapASN(httpClient *http.Client, pdcpKey string, asn string) ([]string, error) {
 	if pdcpKey == "" {
 		return nil, errors.New("pdcp auth token not specified")
 	}
-	cleanASN := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(asn)), "as")
+	cleanASN := asnNumber(asn)
 	reqURL := fmt.Sprintf("%s?asn=%s", asnmapURL, cleanASN)
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -222,8 +228,14 @@ func getIpInfoASN(httpClient *http.Client, token string, asn string) ([]string, 
 	if token == "" {
 		return nil, errors.New("ipinfo auth token not specified")
 	}
+	// ipinfo.GetASNDetails only accepts the upper case "AS" form, so hand it
+	// the canonical name of whatever the provider file says.
+	number := asnNumber(asn)
+	if number == "" {
+		return nil, fmt.Errorf("invalid ASN %q", asn)
+	}
 	ipinfoClient := ipinfo.NewClient(httpClient, nil, token)
-	info, err := ipinfoClient.GetASNDetails(asn)
+	info, err := ipinfoClient.GetASNDetails("AS" + number)
 	if err != nil {
 		return nil, err
 	}
