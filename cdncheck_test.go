@@ -4,6 +4,7 @@ import (
 	"net"
 	"testing"
 
+	"github.com/projectdiscovery/retryabledns"
 	"github.com/stretchr/testify/require"
 )
 
@@ -78,6 +79,18 @@ func TestCDNCheckValid(t *testing.T) {
 	require.True(t, found, "could not match baidu shifen domain suffix")
 	require.Equal(t, "baidu", provider)
 	require.Equal(t, "waf", itemType)
+}
+
+func TestCheckDNSResponseCloudFrontCNAME(t *testing.T) {
+	client := New()
+
+	found, provider, itemType, err := client.CheckDNSResponse(&retryabledns.DNSData{
+		CNAME: []string{"d3rxkn2g2bbsjp.cloudfront.net"},
+	})
+	require.Nil(t, err, "Could not check cloudfront CNAME")
+	require.True(t, found, "CloudFront CNAME was not detected")
+	require.Equal(t, "cloudfront", provider, "could not get correct provider")
+	require.Equal(t, "cdn", itemType, "CloudFront CNAME must be reported as cdn")
 }
 
 func TestCheckGoogleCloudCustomerIPIsCloud(t *testing.T) {

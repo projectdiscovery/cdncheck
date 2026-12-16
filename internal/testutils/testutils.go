@@ -31,6 +31,7 @@ var TestCases = []TestCase{
 	{Target: "54.192.171.16", Expected: []string{"54.192.171.16 [cdn] [cloudfront]"}, Args: "-resp -mcdn cloudfront -nc"},
 	{Target: "54.192.171.16", Expected: []string{}, Args: "-resp -fcdn cloudfront -mcloud aws -nc"},
 	{Target: "gslink.hackerone.com", Expected: []string{"gslink.hackerone.com"}, Args: "-nc"},
+	{Target: "gslink.hackerone.com", Expected: []string{"gslink.hackerone.com [cdn] [cloudfront]"}, Args: "-resp -nc"},
 	{Target: "cloudflare.com", Expected: nil, Args: "-resp -nc", CompareFunc: func(target string, got []string) error {
 		cdn := "cloudflare"
 		if len(got) == 1 && strings.Contains(got[0], cdn) {
