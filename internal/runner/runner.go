@@ -315,6 +315,11 @@ func normalizeInput(input string) string {
 		}
 		return input
 	}
+	// without a scheme the path, query and fragment start at the first
+	// "/", "?" or "#" (a CIDR was returned above, and an IPv6 address has none)
+	if i := strings.IndexAny(input, "/?#"); i > 0 {
+		input = input[:i]
+	}
 	if iputils.IsIP(input) {
 		return input
 	}
