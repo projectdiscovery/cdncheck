@@ -13,10 +13,11 @@ import (
 func TestCheckSuffix(t *testing.T) {
 	client := New()
 
-	valid, provider, _, err := client.CheckSuffix("test.cloudfront.net")
+	valid, provider, itemType, err := client.CheckSuffix("test.cloudfront.net")
 	require.Nil(t, err, "could not check cname")
 	require.True(t, valid, "could not get valid cname")
-	require.Equal(t, "amazon", provider, "could not get correct provider")
+	require.Equal(t, "cloudfront", provider, "could not get correct provider")
+	require.Equal(t, "cdn", itemType, "cloudfront CNAME must be reported as cdn")
 
 	valid, provider, _, err = client.CheckSuffix("app.f5edge.com")
 	require.Nil(t, err, "could not check f5 suffix")
@@ -200,12 +201,12 @@ func TestCheckSuffixOverlappingProviders(t *testing.T) {
 
 func TestCheckSuffixTrailingDotAndInvalidEntries(t *testing.T) {
 	c := New()
-	matched, provider, _, err := c.CheckSuffix("x.cloudfront.net.")
-	if err != nil || !matched || provider != "amazon" {
-		t.Fatalf("trailing dot: matched=%v provider=%q err=%v", matched, provider, err)
+	matched, provider, itemType, err := c.CheckSuffix("x.cloudfront.net.")
+	if err != nil || !matched || provider != "cloudfront" || itemType != "cdn" {
+		t.Fatalf("trailing dot: matched=%v provider=%q itemType=%q err=%v", matched, provider, itemType, err)
 	}
 	matched, provider, _, err = c.CheckSuffix("localhost", "x.cloudfront.net")
-	if err != nil || !matched || provider != "amazon" {
+	if err != nil || !matched || provider != "cloudfront" {
 		t.Fatalf("invalid entry first: matched=%v provider=%q err=%v", matched, provider, err)
 	}
 }
@@ -220,13 +221,13 @@ func TestCheckSuffixLabels(t *testing.T) {
 	matched, provider, _, err := c.CheckSuffix("bad..cloudfront.net.", "x.cloudfront.net")
 	require.Nil(t, err)
 	require.True(t, matched)
-	require.Equal(t, "amazon", provider)
+	require.Equal(t, "cloudfront", provider)
 	// a name that is itself a listed suffix still matches, with or without a trailing dot
 	for _, name := range []string{"cloudfront.net", "cloudfront.net."} {
 		matched, provider, _, err = c.CheckSuffix(name)
 		require.Nil(t, err)
 		require.True(t, matched, name)
-		require.Equal(t, "amazon", provider)
+		require.Equal(t, "cloudfront", provider)
 	}
 }
 
