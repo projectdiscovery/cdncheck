@@ -9,6 +9,10 @@ import (
 )
 
 func TestResolverFlagAcceptsFileAndList(t *testing.T) {
+	// goflags reads and creates the configuration file of the user
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+
 	file := filepath.Join(t.TempDir(), "resolvers.txt")
 	require.NoError(t, os.WriteFile(file, []byte("# internal\n192.0.2.1\n\n192.0.2.2:5353\n"), 0o600))
 
