@@ -145,7 +145,7 @@ func readFlags() (*Options, error) {
 	)
 
 	flagSet.CreateGroup("config", "CONFIG",
-		flagSet.StringSliceVarP(&opts.Resolvers, "resolver", "r", nil, "list of resolvers to use (file or comma separated)", goflags.CommaSeparatedStringSliceOptions),
+		flagSet.StringSliceVarP(&opts.Resolvers, "resolver", "r", nil, "list of resolvers to use (file or comma separated)", goflags.FileNormalizedOriginalStringSliceOptions),
 		flagSet.BoolVarP(&opts.Exclude, "exclude", "e", false, "exclude detected ip from output"),
 		flagSet.IntVar(&opts.MaxRetries, "retry", 2, "maximum number of retries for dns resolution (must be at least 1)"),
 		flagSet.IntVarP(&opts.Threads, "threads", "t", 50, "number of concurrent threads to use"),
