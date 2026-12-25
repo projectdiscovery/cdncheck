@@ -309,15 +309,18 @@ func normalizeInput(input string) string {
 	if _, ipRange, _ := net.ParseCIDR(input); ipRange != nil {
 		return input
 	}
-	if strings.Contains(input, "://") {
+	// a "://" after the first "/", "?" or "#" is in the path or query, not a scheme
+	if j := strings.Index(input, "://"); j >= 0 && strings.IndexAny(input, "/?#") > j {
 		if u, err := url.Parse(input); err == nil && u.Hostname() != "" {
 			return u.Hostname()
 		}
 		return input
 	}
+	// protocol-relative input such as "//host/path"
+	input = strings.TrimPrefix(input, "//")
 	// without a scheme the path, query and fragment start at the first
 	// "/", "?" or "#" (a CIDR was returned above, and an IPv6 address has none)
-	if i := strings.IndexAny(input, "/?#"); i > 0 {
+	if i := strings.IndexAny(input, "/?#"); i > 0 && !isMalformedCIDR(input, i) {
 		input = input[:i]
 	}
 	if iputils.IsIP(input) {
@@ -334,6 +337,13 @@ func normalizeInput(input string) string {
 		}
 	}
 	return input
+}
+
+// isMalformedCIDR reports whether input looks like an IP range that failed
+// net.ParseCIDR, such as "1.1.1.0/33", with i the index of its "/".
+func isMalformedCIDR(input string, i int) bool {
+	prefix := input[i+1:]
+	return input[i] == '/' && prefix != "" && strings.Trim(prefix, "0123456789") == "" && iputils.IsIP(input[:i])
 }
 
 func matchIP(options *Options, data Output) bool {
