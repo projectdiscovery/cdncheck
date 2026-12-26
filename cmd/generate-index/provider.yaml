@@ -5643,7 +5643,6 @@ common:
     - f5cloud.com
     - volterra.io
     amazon:
-    - cloudfront.net
     - amazonaws.com
     akamai:
     - edgekey.net
