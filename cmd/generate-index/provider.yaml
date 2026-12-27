@@ -5458,7 +5458,7 @@ cloud:
     zscaler:
     - https://api.config.zscaler.com/zscaler.net/cenr/json
     office365:
-    - https://endpoints.office.com/endpoints/worldwide?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
+    - https://endpoints.office.com/endpoints/worldwide?clientrequestid=289c820e-9ec1-4f6f-9513-043b42e9e2fd
     arvancloud:
     - https://www.arvancloud.ir/fa/ips.txt
   cidr:
