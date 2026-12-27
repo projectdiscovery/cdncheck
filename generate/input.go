@@ -146,7 +146,10 @@ func (c *Category) fetchInputItem(options *Options, data map[string][]string) ([
 		}
 	}
 	if !options.HasAuthInfo() {
-		for provider := range c.ASN {
+		for provider, asn := range c.ASN {
+			if len(asn) == 0 {
+				continue
+			}
 			log.Printf("[err] asn %s: skipped, no ipinfo token or PDCP API key\n", provider)
 			failed = append(failed, provider)
 		}
@@ -321,9 +324,9 @@ retry:
 
 	body := string(data)
 
-	cidrs := cidrRegex.FindAllString(body, -1)
+	cidrs := getValidateCidrs(cidrRegex.FindAllString(body, -1))
 	if len(cidrs) == 0 {
 		return nil, errNoCidrFound
 	}
-	return getValidateCidrs(cidrs), nil
+	return cidrs, nil
 }

@@ -124,13 +124,32 @@ func TestCompile_KeepsPreviousCIDRsWithoutToken(t *testing.T) {
 
 	categories := &Categories{CDN: &Category{
 		CIDR: map[string][]string{"static": {"192.0.2.0/24"}},
-		ASN:  map[string][]string{"asn": {"AS64496"}},
+		ASN:  map[string][]string{"asn": {"AS64496"}, "static": {}},
 	}}
 	previous := map[string][]string{"asn": {"198.51.100.0/24"}, "static": {"203.0.113.0/24"}}
 
 	compiled, err := categories.Compile(&Options{Previous: &cdncheck.InputCompiled{CDN: previous}})
 	require.NoError(t, err)
 	require.Equal(t, map[string][]string{"static": {"192.0.2.0/24"}, "asn": {"198.51.100.0/24"}}, compiled.CDN)
+}
+
+// A page with nothing but invalid ranges is a failed source.
+func TestCompile_KeepsPreviousCIDRsOnInvalidRanges(t *testing.T) {
+	oldScrapers := scraperTypeToScraperMap
+	defer func() { scraperTypeToScraperMap = oldScrapers }()
+	scraperTypeToScraperMap = nil
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprintln(w, "192.0.2.0/99")
+	}))
+	defer srv.Close()
+
+	categories := &Categories{CDN: &Category{URLs: map[string][]string{"provider": {srv.URL}}}}
+	previous := map[string][]string{"provider": {"198.51.100.0/24"}}
+
+	compiled, err := categories.Compile(&Options{Previous: &cdncheck.InputCompiled{CDN: previous}})
+	require.ErrorIs(t, err, errNoCidrFound)
+	require.Equal(t, previous, compiled.CDN)
 }
 
 // The previous Google Cloud ranges have to be back before they are taken out of
