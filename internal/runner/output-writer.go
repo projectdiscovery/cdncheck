@@ -25,8 +25,9 @@ func (w plainWriter) Write(data []byte) (int, error) {
 }
 
 type OutputWriter struct {
-	writers []io.Writer
-	err     error
+	writers    []io.Writer
+	writerErrs []error
+	err        error
 	sync.RWMutex
 }
 
@@ -36,30 +37,49 @@ func NewOutputWriter() (*OutputWriter, error) {
 
 func (o *OutputWriter) AddWriters(writers ...io.Writer) {
 	o.writers = append(o.writers, writers...)
+	o.writerErrs = append(o.writerErrs, make([]error, len(writers))...)
 }
 
 func (o *OutputWriter) Write(data []byte) {
 	o.Lock()
 	defer o.Unlock()
-	if o.err != nil {
-		return
-	}
-	for _, writer := range o.writers {
+	for i, writer := range o.writers {
+		if o.writerErrs[i] != nil {
+			continue
+		}
 		if _, err := writer.Write(data); err != nil {
+			o.writerErrs[i] = err
 			o.setError(err)
-			return
+			continue
 		}
 		if _, err := writer.Write([]byte("\n")); err != nil {
+			o.writerErrs[i] = err
 			o.setError(err)
-			return
 		}
 	}
 }
 
+func (o *OutputWriter) allFailed() bool {
+	o.RLock()
+	defer o.RUnlock()
+	for _, err := range o.writerErrs {
+		if err == nil {
+			return false
+		}
+	}
+	return len(o.writerErrs) > 0
+}
+
 func (o *OutputWriter) WriteString(data string) {
+	if o.allFailed() {
+		return
+	}
 	o.Write([]byte(data))
 }
 func (o *OutputWriter) WriteJSON(data Output) {
+	if o.allFailed() {
+		return
+	}
 	jsonData, err := json.Marshal(data)
 	if err != nil {
 		o.Lock()
