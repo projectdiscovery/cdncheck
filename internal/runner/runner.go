@@ -25,6 +25,7 @@ type Runner struct {
 	cdnclient *cdncheck.Client
 	aurora    *aurora.Aurora
 	writer    *OutputWriter
+	readErr   error
 }
 
 func NewRunner(options *Options) *Runner {
@@ -62,6 +63,9 @@ func (r *Runner) Run() (retErr error) {
 	wg.Add(1)
 	go r.waitForData(output, wg)
 	wg.Wait()
+	if r.readErr != nil {
+		return errors.Wrap(r.readErr, "could not read input")
+	}
 	if err := r.writer.Err(); err != nil {
 		return errors.Wrap(err, "could not write output")
 	}
@@ -132,6 +136,7 @@ func (r *Runner) process(output chan Output, wg *sync.WaitGroup) {
 				sendItem(text)
 			}
 		}
+		r.readErr = scanner.Err()
 	}
 
 	close(tasks)
