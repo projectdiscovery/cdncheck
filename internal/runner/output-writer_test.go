@@ -19,6 +19,16 @@ type closeErrorWriter struct {
 	err error
 }
 
+type countingErrorWriter struct {
+	calls int
+	err   error
+}
+
+func (w *countingErrorWriter) Write([]byte) (int, error) {
+	w.calls++
+	return 0, w.err
+}
+
 func (w closeErrorWriter) Write(data []byte) (int, error) {
 	return len(data), nil
 }
@@ -41,4 +51,19 @@ func TestRunReturnsCloseError(t *testing.T) {
 
 	err := runner.Run()
 	require.ErrorContains(t, err, "close failed")
+}
+
+func TestOutputWriterStopsAfterFirstError(t *testing.T) {
+	writer := &countingErrorWriter{err: errors.New("write failed")}
+	output, err := NewOutputWriter()
+	require.NoError(t, err)
+	output.AddWriters(writer)
+
+	output.Write([]byte("first"))
+	output.Write([]byte("second"))
+	output.WriteString("third")
+	output.WriteJSON(Output{Input: "fourth"})
+
+	require.Equal(t, 1, writer.calls)
+	require.ErrorContains(t, output.Err(), "write failed")
 }

@@ -41,6 +41,9 @@ func (o *OutputWriter) AddWriters(writers ...io.Writer) {
 func (o *OutputWriter) Write(data []byte) {
 	o.Lock()
 	defer o.Unlock()
+	if o.err != nil {
+		return
+	}
 	for _, writer := range o.writers {
 		if _, err := writer.Write(data); err != nil {
 			o.setError(err)
