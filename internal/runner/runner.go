@@ -42,12 +42,16 @@ func NewRunner(options *Options) *Runner {
 	return runner
 }
 
-func (r *Runner) Run() error {
+func (r *Runner) Run() (retErr error) {
 	err := r.configureOutput()
 	if err != nil {
 		return errors.Wrap(err, "could not configure output")
 	}
-	defer r.writer.Close()
+	defer func() {
+		if closeErr := r.writer.Close(); closeErr != nil && retErr == nil {
+			retErr = errors.Wrap(closeErr, "could not close output")
+		}
+	}()
 	threads := r.options.Threads
 	if threads <= 0 {
 		threads = 1
@@ -61,6 +65,9 @@ func (r *Runner) Run() error {
 	wg.Wait()
 	if r.readErr != nil {
 		return errors.Wrap(r.readErr, "could not read input")
+	}
+	if err := r.writer.Err(); err != nil {
+		return errors.Wrap(err, "could not write output")
 	}
 	return nil
 }
