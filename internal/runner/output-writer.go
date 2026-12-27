@@ -2,6 +2,7 @@ package runner
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"regexp"
 	"sync"
@@ -25,6 +26,7 @@ func (w plainWriter) Write(data []byte) (int, error) {
 
 type OutputWriter struct {
 	writers []io.Writer
+	err     error
 	sync.RWMutex
 }
 
@@ -40,8 +42,14 @@ func (o *OutputWriter) Write(data []byte) {
 	o.Lock()
 	defer o.Unlock()
 	for _, writer := range o.writers {
-		_, _ = writer.Write(data)
-		_, _ = writer.Write([]byte("\n"))
+		if _, err := writer.Write(data); err != nil {
+			o.setError(err)
+			return
+		}
+		if _, err := writer.Write([]byte("\n")); err != nil {
+			o.setError(err)
+			return
+		}
 	}
 }
 
@@ -51,15 +59,34 @@ func (o *OutputWriter) WriteString(data string) {
 func (o *OutputWriter) WriteJSON(data Output) {
 	jsonData, err := json.Marshal(data)
 	if err != nil {
+		o.Lock()
+		o.setError(fmt.Errorf("could not marshal output: %w", err))
+		o.Unlock()
 		return
 	}
 	o.Write(jsonData)
 }
 
-func (o *OutputWriter) Close() {
+func (o *OutputWriter) setError(err error) {
+	if err != nil && o.err == nil {
+		o.err = err
+	}
+}
+
+// Err returns the first error encountered writing or closing outputs.
+func (o *OutputWriter) Err() error {
+	o.RLock()
+	defer o.RUnlock()
+	return o.err
+}
+
+func (o *OutputWriter) Close() error {
+	o.Lock()
+	defer o.Unlock()
 	for _, writer := range o.writers {
 		if wr, ok := writer.(io.Closer); ok {
-			_ = wr.Close()
+			o.setError(wr.Close())
 		}
 	}
+	return o.err
 }
