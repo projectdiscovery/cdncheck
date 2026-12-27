@@ -22,8 +22,19 @@ jobs:
       - name: Build CDN Data
         env:
           IPINFO_TOKEN: "${{ secrets.IPINFO_TOKEN }}"
-        run: go run . -output ../../sources_data.json
+        # One failing source must not hold back the others: its provider keeps the
+        # ranges it had. bash sets pipefail, so tee does not hide a failed run.
+        shell: bash
+        run: |
+          go run . -strict=false -previous ../../sources_data.json -output ../../sources_data.json 2>&1 | tee "$RUNNER_TEMP/generate.log"
         working-directory: cmd/generate-index
+      - name: Report failed sources
+        run: |
+          failed=$(grep -cE '\[err\] (url|asn|scraper|exclude) ' "$RUNNER_TEMP/generate.log" || true)
+          if [ "$failed" -gt 0 ]; then
+            echo "::warning title=Provider sources failed::$failed sources failed, their providers keep the ranges they had. See the job summary."
+            { echo "### $failed provider sources failed"; echo '```'; grep -E '\[err\] (url|asn|scraper|exclude) ' "$RUNNER_TEMP/generate.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Validate generated sources_data.json
         run: |

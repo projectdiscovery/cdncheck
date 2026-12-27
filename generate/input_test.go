@@ -24,7 +24,7 @@ func TestFetchInputItem_MergesMultipleURLsPerProvider(t *testing.T) {
 		},
 	}
 	data := map[string][]string{}
-	if err := cat.fetchInputItem(&Options{}, data); err != nil {
+	if _, err := cat.fetchInputItem(&Options{}, data); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -54,7 +54,7 @@ func TestFetchInputItem_ContinuesOnURLError(t *testing.T) {
 		},
 	}
 	data := map[string][]string{}
-	err := cat.fetchInputItem(&Options{}, data)
+	_, err := cat.fetchInputItem(&Options{}, data)
 	if err == nil {
 		t.Fatalf("expected error for failing provider")
 	}
@@ -84,7 +84,7 @@ func TestFetchInputItem_StaticCIDRsMergedWithURLs(t *testing.T) {
 		},
 	}
 	data := map[string][]string{}
-	if err := cat.fetchInputItem(&Options{}, data); err != nil {
+	if _, err := cat.fetchInputItem(&Options{}, data); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	got := append([]string(nil), data["provider"]...)
@@ -110,7 +110,7 @@ func TestFetchInputItem_NoAuthSkipsASNNotURLs(t *testing.T) {
 		},
 	}
 	data := map[string][]string{}
-	if err := cat.fetchInputItem(&Options{}, data); err != nil {
+	if _, err := cat.fetchInputItem(&Options{}, data); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if len(data["provider"]) != 1 {
@@ -162,7 +162,7 @@ func TestFetchInputItem_ASNMapResolvesASN(t *testing.T) {
 		HTTPClient: srv.Client(),
 	}
 	data := map[string][]string{}
-	if err := cat.fetchInputItem(opts, data); err != nil {
+	if _, err := cat.fetchInputItem(opts, data); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -193,7 +193,7 @@ func TestFetchInputItem_ASNMapUnauthorized(t *testing.T) {
 		HTTPClient: srv.Client(),
 	}
 	data := map[string][]string{}
-	err := cat.fetchInputItem(opts, data)
+	_, err := cat.fetchInputItem(opts, data)
 	if err == nil {
 		t.Fatalf("expected error for unauthorized asnmap request")
 	}

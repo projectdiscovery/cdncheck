@@ -20,6 +20,7 @@ var (
 	token     = flag.String("token", "", "Token for the ipinfo service")
 	pdcpToken = flag.String("pdcp-key", "", "API key for the ProjectDiscovery Cloud Platform (asnmap) service")
 	strict    = flag.Bool("strict", true, "exit non-zero if any provider source failed (set to false to keep legacy lenient behaviour)")
+	previous  = flag.String("previous", "", "sources file of an earlier run, a provider with a failing source keeps its ranges from there")
 )
 
 func main() {
@@ -43,6 +44,11 @@ func process() error {
 	categories, err := parseCategoriesFromFile()
 	if err != nil {
 		return err
+	}
+	if *previous != "" {
+		if options.Previous, err = parseSourcesFromFile(*previous); err != nil {
+			return err
+		}
 	}
 
 	compiled, compileErr := categories.Compile(options)
@@ -113,4 +119,16 @@ func parseCategoriesFromFile() (*generate.Categories, error) {
 		return nil, errors.Wrap(err, "could not decode input.yaml file")
 	}
 	return categories, nil
+}
+
+func parseSourcesFromFile(path string) (*cdncheck.InputCompiled, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return nil, errors.Wrap(err, "could not read previous sources file")
+	}
+	sources := &cdncheck.InputCompiled{}
+	if err := json.Unmarshal(content, sources); err != nil {
+		return nil, errors.Wrap(err, "could not decode previous sources file")
+	}
+	return sources, nil
 }
