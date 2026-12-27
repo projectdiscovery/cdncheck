@@ -1,6 +1,9 @@
 package generate
 
 import (
+	"errors"
+	"io"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -30,5 +33,21 @@ func TestParseAWSServiceCIDRs(t *testing.T) {
 
 	if _, err := parseAWSServiceCIDRs(strings.NewReader(`{"prefixes":[]}`), "CLOUDFRONT"); err != errNoCidrFound {
 		t.Fatalf("expected errNoCidrFound, got %v", err)
+	}
+}
+
+// Only invalid ranges are the same as no ranges, so the provider can keep the
+// ones it had.
+func TestScrapersFailOnInvalidCIDRs(t *testing.T) {
+	awsBody := `{"prefixes": [{"ip_prefix": "3.168.0.0/99", "service": "CLOUDFRONT"}]}`
+	if cidrs, err := parseAWSServiceCIDRs(strings.NewReader(awsBody), "CLOUDFRONT"); !errors.Is(err, errNoCidrFound) {
+		t.Errorf("cloudfront: got %v, %v", cidrs, err)
+	}
+
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("192.0.2.0/99")), Request: r}, nil
+	})}
+	if cidrs, err := scrapeIncapsula(client); !errors.Is(err, errNoCidrFound) {
+		t.Errorf("incapsula: got %v, %v", cidrs, err)
 	}
 }
