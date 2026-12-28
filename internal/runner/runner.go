@@ -267,6 +267,10 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 
 	if r.options.Exclude {
 		if err == nil && !matched {
+			if data.IP == "" {
+				gologger.Error().Label("WRN").Msgf("Skipped %s, could not check it: no DNS records found", item)
+				return
+			}
 			output <- data
 		}
 		return
