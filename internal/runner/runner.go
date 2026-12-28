@@ -260,7 +260,7 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 	data.Timestamp = time.Now()
 
 	if r.options.Exclude {
-		if !matched {
+		if err == nil && !matched {
 			output <- data
 		}
 		return
