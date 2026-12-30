@@ -142,6 +142,8 @@ When compiling `sources_data.json` for ASN-based providers, you can use ProjectD
 go run ./cmd/generate-index -input cmd/generate-index/provider.yaml -output sources_data.json -pdcp-key $PDCP_API_KEY
 ```
 
+With `-previous sources_data.json`, a provider whose source fails keeps the ranges it had. Add `-strict=false` to exit with 0 in that case.
+
 
 ### Other providers
 

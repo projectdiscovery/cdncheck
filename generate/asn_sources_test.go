@@ -76,7 +76,7 @@ func TestFetchInputItem_IPInfoUsesConfiguredHTTPClient(t *testing.T) {
 		IPInfoToken: "test-token",
 		HTTPClient:  ipinfoASNClient(&seen),
 	}
-	if err := cat.fetchInputItem(opts, data); err != nil {
+	if _, err := cat.fetchInputItem(opts, data); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	want := []string{"1.1.1.0/24", "2606:4700::/32"}

@@ -47,11 +47,11 @@ func scrapeIncapsula(httpClient *http.Client) ([]string, error) {
 	}
 	body := string(data)
 
-	cidrs := cidrRegex.FindAllString(body, -1)
+	cidrs := getValidateCidrs(cidrRegex.FindAllString(body, -1))
 	if len(cidrs) == 0 {
 		return nil, errNoCidrFound
 	}
-	return getValidateCidrs(cidrs), nil
+	return cidrs, nil
 }
 
 // scrapeCloudFront scrapes CloudFront's CIDR ranges from AWS ip-ranges.json.
@@ -100,8 +100,9 @@ func parseAWSServiceCIDRs(r io.Reader, service string) ([]string, error) {
 			cidrs = append(cidrs, p.IPv6Prefix)
 		}
 	}
+	cidrs = getValidateCidrs(cidrs)
 	if len(cidrs) == 0 {
 		return nil, errNoCidrFound
 	}
-	return getValidateCidrs(cidrs), nil
+	return cidrs, nil
 }

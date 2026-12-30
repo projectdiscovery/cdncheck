@@ -20,3 +20,13 @@ func appendUniqueCIDRs(existing, cidrs []string) []string {
 	}
 	return out
 }
+
+// keepPreviousCIDRs adds the previous ranges of the given providers to data. A
+// provider without previous ranges is left as it is.
+func keepPreviousCIDRs(data, previous map[string][]string, providers []string) {
+	for _, provider := range providers {
+		if cidrs := previous[provider]; len(cidrs) > 0 {
+			data[provider] = appendUniqueCIDRs(data[provider], cidrs)
+		}
+	}
+}

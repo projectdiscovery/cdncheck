@@ -43,7 +43,8 @@ func getValidateCidrs(cidrs []string) []string {
 //
 // Per-provider/per-source failures are accumulated and returned as a joined
 // error. The compiled result is still returned alongside the error so callers
-// can decide whether to use a partially populated dataset.
+// can decide whether to use a partially populated dataset. A provider with a
+// failing source also keeps its ranges of options.Previous, if set.
 func (c *Categories) Compile(options *Options) (*cdncheck.InputCompiled, error) {
 	compiled := &cdncheck.InputCompiled{
 		CDN:    make(map[string][]string),
@@ -52,23 +53,30 @@ func (c *Categories) Compile(options *Options) (*cdncheck.InputCompiled, error) 
 		Common: make(map[string][]string),
 	}
 	var errs []error
+	failed := make(map[string][]string) // providers missing a source, per category
 	if c.CDN != nil {
-		if err := c.CDN.fetchInputItem(options, compiled.CDN); err != nil {
+		providers, err := c.CDN.fetchInputItem(options, compiled.CDN)
+		if err != nil {
 			log.Printf("[err] cdn: %s\n", err)
 			errs = append(errs, fmt.Errorf("cdn: %w", err))
 		}
+		failed["cdn"] = providers
 	}
 	if c.WAF != nil {
-		if err := c.WAF.fetchInputItem(options, compiled.WAF); err != nil {
+		providers, err := c.WAF.fetchInputItem(options, compiled.WAF)
+		if err != nil {
 			log.Printf("[err] waf: %s\n", err)
 			errs = append(errs, fmt.Errorf("waf: %w", err))
 		}
+		failed["waf"] = providers
 	}
 	if c.Cloud != nil {
-		if err := c.Cloud.fetchInputItem(options, compiled.Cloud); err != nil {
+		providers, err := c.Cloud.fetchInputItem(options, compiled.Cloud)
+		if err != nil {
 			log.Printf("[err] cloud: %s\n", err)
 			errs = append(errs, fmt.Errorf("cloud: %w", err))
 		}
+		failed["cloud"] = providers
 	}
 	if c.Common != nil {
 		compiled.Common = c.Common.FQDN
@@ -92,10 +100,17 @@ func (c *Categories) Compile(options *Options) (*cdncheck.InputCompiled, error) 
 			if response, err := item.scraper(http.DefaultClient); err != nil {
 				log.Printf("[err] scraper %s/%s: %s\n", dataType, item.name, err)
 				errs = append(errs, fmt.Errorf("scraper %s/%s: %w", dataType, item.name, err))
+				failed[dataType] = append(failed[dataType], item.name)
 			} else {
 				data[item.name] = appendUniqueCIDRs(data[item.name], response)
 			}
 		}
+	}
+	// before the exclusion below, which needs both google providers
+	if options.Previous != nil {
+		keepPreviousCIDRs(compiled.CDN, options.Previous.CDN, failed["cdn"])
+		keepPreviousCIDRs(compiled.WAF, options.Previous.WAF, failed["waf"])
+		keepPreviousCIDRs(compiled.Cloud, options.Previous.Cloud, failed["cloud"])
 	}
 	if err := excludeGoogleCloudFromCDN(compiled); err != nil {
 		log.Printf("[err] exclude google cloud from cdn: %s\n", err)
@@ -109,9 +124,12 @@ func (c *Categories) Compile(options *Options) (*cdncheck.InputCompiled, error) 
 // On per-item failure the loop continues so a single unreachable URL or ASN
 // does not drop the rest of the providers in this category. All errors are
 // joined and returned at the end. Multiple URLs/ASNs declared for the same
-// provider are merged (deduped) instead of overwritten.
-func (c *Category) fetchInputItem(options *Options, data map[string][]string) error {
+// provider are merged (deduped) instead of overwritten. The providers that are
+// missing a source are returned, also the ones with an ASN if there is no token
+// to look it up, which is not an error.
+func (c *Category) fetchInputItem(options *Options, data map[string][]string) ([]string, error) {
 	var errs []error
+	var failed []string
 	for provider, cidrs := range c.CIDR {
 		data[provider] = appendUniqueCIDRs(data[provider], cidrs)
 	}
@@ -121,13 +139,21 @@ func (c *Category) fetchInputItem(options *Options, data map[string][]string) er
 			if err != nil {
 				log.Printf("[err] url %s (%s): %s\n", provider, item, err)
 				errs = append(errs, fmt.Errorf("url %s (%s): %w", provider, item, err))
+				failed = append(failed, provider)
 				continue
 			}
 			data[provider] = appendUniqueCIDRs(data[provider], cidrs)
 		}
 	}
 	if !options.HasAuthInfo() {
-		return errors.Join(errs...)
+		for provider, asn := range c.ASN {
+			if len(asn) == 0 {
+				continue
+			}
+			log.Printf("[err] asn %s: skipped, no ipinfo token or PDCP API key\n", provider)
+			failed = append(failed, provider)
+		}
+		return failed, errors.Join(errs...)
 	}
 	for provider, asn := range c.ASN {
 		for _, item := range asn {
@@ -141,12 +167,13 @@ func (c *Category) fetchInputItem(options *Options, data map[string][]string) er
 			if err != nil {
 				log.Printf("[err] asn %s (%s): %s\n", provider, item, err)
 				errs = append(errs, fmt.Errorf("asn %s (%s): %w", provider, item, err))
+				failed = append(failed, provider)
 				continue
 			}
 			data[provider] = appendUniqueCIDRs(data[provider], cidrs)
 		}
 	}
-	return errors.Join(errs...)
+	return failed, errors.Join(errs...)
 }
 
 var errNoCidrFound = errors.New("no cidrs found for url")
@@ -297,9 +324,9 @@ retry:
 
 	body := string(data)
 
-	cidrs := cidrRegex.FindAllString(body, -1)
+	cidrs := getValidateCidrs(cidrRegex.FindAllString(body, -1))
 	if len(cidrs) == 0 {
 		return nil, errNoCidrFound
 	}
-	return getValidateCidrs(cidrs), nil
+	return cidrs, nil
 }
