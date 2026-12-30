@@ -251,8 +251,14 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 	} else {
 		matched, provider, itemType, targetIp, err = r.checkDomain(host)
 	}
-	if err != nil && r.options.Verbose {
-		gologger.Error().Msgf("Could not check domain cdn %s: %s", item, err)
+	if err != nil {
+		if r.options.Exclude {
+			// excluded runs leave out hosts whose lookup failed, so name them
+			// even without -verbose; the error level shows at the default level
+			gologger.Error().Label("WRN").Msgf("Skipped %s, could not check it: %s", item, err)
+		} else if r.options.Verbose {
+			gologger.Error().Msgf("Could not check domain cdn %s: %s", item, err)
+		}
 	}
 
 	data.itemType = itemType
@@ -260,7 +266,11 @@ func (r *Runner) processInputItemSingle(item string, output chan Output) {
 	data.Timestamp = time.Now()
 
 	if r.options.Exclude {
-		if !matched {
+		if err == nil && !matched {
+			if data.IP == "" {
+				gologger.Error().Label("WRN").Msgf("Skipped %s, could not check it: no DNS records found", item)
+				return
+			}
 			output <- data
 		}
 		return
